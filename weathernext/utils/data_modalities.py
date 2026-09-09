@@ -260,7 +260,7 @@ class SpatialData(Data[ArrayTree]):
   ) -> Self:
     return super()._pad_data(
         *args, **kwargs,
-        additional_data=dict(lat=self.lat, lon=self.lon),  # pyrefly: ignore[bad-argument-type]
+        additional_data=dict(lat=self.lat, lon=self.lon),  # pyrefly: ignore[bad-argument-type, bad-assignment]
         additional_padding_values=dict(lat=np.nan, lon=np.nan),
     )
 

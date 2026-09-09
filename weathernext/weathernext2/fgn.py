@@ -112,7 +112,7 @@ class Predictor(base.Predictor):
     self._noisy_function = noisy_function_constructor(**noisy_function_kwargs)
     self._fgn_loss_function_kwargs = dict(fgn_loss_function_kwargs or {})
     self._noise_generator = functools.partial(
-        noise_generator_constructor, **noise_generator_kwargs  # pyrefly: ignore[bad-argument-type, bad-unpacking]
+        noise_generator_constructor, **noise_generator_kwargs  # pyrefly: ignore[bad-argument-type, bad-unpacking, not-callable]
     )
     self._mae_function = losses.weighted_mae_per_level
 
