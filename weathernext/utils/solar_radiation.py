@@ -440,6 +440,8 @@ _get_integrated_radiation_jitted = jax.jit(
 )
 
 
+# Pin matmul precision in tisr computation to avoid numerical errors.
+@jax.default_matmul_precision("highest")
 def get_toa_incident_solar_radiation(
     timestamps: Sequence[_TimestampLike],
     latitude: chex.Array,
