@@ -62,7 +62,7 @@ class Bfloat16Cast(predictor_base.Predictor):
 
     targets_dtype = infer_floating_dtype(targets_template)  # pytype: disable=wrong-arg-types
     return tree_map_cast(
-        predictions, input_dtype=jnp.bfloat16, output_dtype=targets_dtype)
+        predictions, input_dtype=jnp.bfloat16, output_dtype=targets_dtype)  # pyrefly: ignore[bad-argument-type]
 
   def loss(self,
            inputs: xarray.Dataset,
@@ -87,7 +87,7 @@ class Bfloat16Cast(predictor_base.Predictor):
     # should do is to go backwards the casting op and cast back to bfloat16
     # (and xprofs seem to confirm this).
     return tree_map_cast((loss, scalars),
-                         input_dtype=jnp.bfloat16, output_dtype=targets_dtype)
+                         input_dtype=jnp.bfloat16, output_dtype=targets_dtype)  # pyrefly: ignore[bad-argument-type]
 
   def loss_and_predictions(  # pytype: disable=signature-mismatch  # jax-ndarray
       self,
@@ -114,7 +114,7 @@ class Bfloat16Cast(predictor_base.Predictor):
 
     targets_dtype = infer_floating_dtype(targets)  # pytype: disable=wrong-arg-types
     return tree_map_cast(((loss, scalars), predictions),
-                         input_dtype=jnp.bfloat16, output_dtype=targets_dtype)
+                         input_dtype=jnp.bfloat16, output_dtype=targets_dtype)  # pyrefly: ignore[bad-argument-type]
 
 
 def infer_floating_dtype(data_vars: Mapping[str, chex.Array]) -> np.dtype:

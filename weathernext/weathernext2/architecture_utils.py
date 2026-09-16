@@ -142,5 +142,5 @@ def get_floating_dtype(data: chex.ArrayTree) -> np.dtype:
           f"All arrays must have the same dtype, but found {output_dtype} and "
           f"{dtype}."
       )
-  return output_dtype
+  return output_dtype  # pyrefly: ignore[bad-return]
 
