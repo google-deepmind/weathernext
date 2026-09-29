@@ -82,7 +82,7 @@ def inspect_xarray_sharding(
   for item_name, data_array in data.items():
     item_name = f'{name}.{item_name}{data_array.dims}'
     data = xarray_jax.unwrap(data_array.data)
-    inspect_array_sharding(data, item_name)
+    inspect_array_sharding(data, item_name)  # pyrefly: ignore[bad-argument-type]
 
 
 def inspect_data_sharding(
