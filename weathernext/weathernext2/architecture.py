@@ -222,7 +222,7 @@ class ForwardPass(hk.Module):
         dense_kwargs=self._latent_dense_kwargs,
         spatial_features_kwargs=self._spatial_features_kwargs,
         dims_to_split=self._dims_to_split,
-        dtype=dtype,  # pytype: disable=attribute-error
+        dtype=dtype,
         extra_features=global_main_data,
         global_norm_conditioning=global_data.data.norm_conditioning,  # pyrefly: ignore[bad-argument-type]
     )

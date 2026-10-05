@@ -95,7 +95,7 @@ class Sampler(base.Sampler):
       forcings: Optional[xarray.Dataset] = None,
       **kwargs) -> xarray.Dataset:
 
-    dtype = casting.infer_floating_dtype(targets_template)  # pytype: disable=wrong-arg-types
+    dtype = casting.infer_floating_dtype(targets_template)  # pyrefly: ignore[bad-argument-type]
     noise_levels = jnp.array(self._noise_levels).astype(dtype)
     per_step_churn_rates = jnp.array(self._per_step_churn_rates).astype(dtype)
 
@@ -167,7 +167,7 @@ class Sampler(base.Sampler):
       x_mid = mid_over_current * x + (1 - mid_over_current) * x_denoised
 
       next_over_current = next_noise_level / noise_level
-      x_mid_denoised = denoiser(mid_noise_level, x_mid)  # pytype: disable=wrong-arg-types
+      x_mid_denoised = denoiser(mid_noise_level, x_mid)
       x_next = next_over_current * x + (1 - next_over_current) * x_mid_denoised
 
       # For the final step to noise level 0, we do an Euler update which

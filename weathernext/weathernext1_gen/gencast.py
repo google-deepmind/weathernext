@@ -234,7 +234,7 @@ class GenCast(predictor_base.Predictor):
       raise ValueError('Noise config must be specified to train GenCast.')
 
     # Sample noise levels:
-    dtype = casting.infer_floating_dtype(targets)  # pytype: disable=wrong-arg-types
+    dtype = casting.infer_floating_dtype(targets)  # pyrefly: ignore[bad-argument-type]
     key = hk.next_rng_key()
     batch_size = inputs.sizes['batch']
     noise_levels = xarray_jax.DataArray(

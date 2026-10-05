@@ -202,9 +202,9 @@ class DeepGNN(hk.Module):
       dense_layer = functools.partial(
           dense_layer, norm_conditioning=global_norm_conditioning)
       if sum_inputs_and_drop_first_matmul:
-        return dense.summed_args(dense_layer)  # pytype: disable=wrong-arg-types
+        return dense.summed_args(dense_layer)
       else:
-        return jraph.concatenated_args(dense_layer)  # pytype: disable=wrong-arg-types
+        return jraph.concatenated_args(dense_layer)
 
     def build_pre_gather_matmul(name: str) -> Callable[..., Any]:
       # Here we want to mimic the initialization for the first weight matrix
@@ -309,7 +309,7 @@ class DeepGNN(hk.Module):
       return wrapped_fn
 
     self._aggregate_edges_for_nodes_constructor = dataclasses.replace(
-        self._aggregate_edges_for_nodes_constructor,  # pytype: disable=attribute-error
+        self._aggregate_edges_for_nodes_constructor,
         decorator=maybe_upcast_and_normalize_wrapper,
     )
 

@@ -102,11 +102,11 @@ class MeshTransformer(hk.Module):
           f'Expected x.nodes to have key `mesh_nodes`, got {x.nodes.keys()}.'
       )
     features = x.nodes['mesh_nodes'].features
-    if features.ndim != 3:  # pytype: disable=attribute-error  # jax-ndarray
+    if features.ndim != 3:
       raise ValueError(
           'Expected `x.nodes["mesh_nodes"].features` to be 3, got'
           f' {features.ndim}.'
-      )  # pytype: disable=attribute-error  # jax-ndarray
+      )
 
     # Initialise transformer and mask.
     self._maybe_init_batch_first_transformer(x)

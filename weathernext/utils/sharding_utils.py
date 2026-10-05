@@ -116,5 +116,5 @@ def inspect_typed_graph_sharding(
   for edge_key, edge_set in graph.edges.items():
     label = f'{name}.{edge_key.name}'
     inspect_array_sharding(edge_set.features, f'{label}.edges')
-    inspect_array_sharding(edge_set.indices.senders, f'{label}.senders')  # pytype: disable=attribute-error
-    inspect_array_sharding(edge_set.indices.receivers, f'{label}.receivers')  # pytype: disable=attribute-error
+    inspect_array_sharding(edge_set.indices.senders, f'{label}.senders')
+    inspect_array_sharding(edge_set.indices.receivers, f'{label}.receivers')

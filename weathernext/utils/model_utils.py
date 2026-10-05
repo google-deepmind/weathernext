@@ -773,7 +773,7 @@ def stacked_to_dataset(
         # some alias e.g. temperature_850 under which it should be logged:
         name=template_var.name,
     )
-  return type(template_dataset)(data_vars)  # pytype:disable=not-callable,wrong-arg-count
+  return type(template_dataset)(data_vars)
 
 
 def fourier_features(
@@ -840,7 +840,7 @@ def get_spatial_features(
   features = collections.OrderedDict({})
   if add_cartesian_positions:
     (features["x"], features["y"], features["z"]
-     ) = lat_lon_to_cartesian(lat, lon)  # pytype: disable=wrong-arg-types
+     ) = lat_lon_to_cartesian(lat, lon)  # pyrefly: ignore[bad-argument-type]
 
   if add_sin_latitude:
     features["sin_lat"] = xu.sin(xu.deg2rad(lat))

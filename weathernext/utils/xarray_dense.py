@@ -555,7 +555,7 @@ class _SplitInputMatMul(hk.Module):
             concat_w_init[
                 channel_index:channel_index+num_channels_in_dims_to_keep])
         weight = hk.get_parameter(
-            param_name, init.constant.shape, dtype, init=init)  # pytype: disable=attribute-error
+            param_name, init.constant.shape, dtype, init=init)  # pyrefly: ignore[missing-attribute]
         weight_sequence.append(weight)
 
         channel_index += num_channels_in_dims_to_keep
@@ -736,9 +736,9 @@ class _SplitOutputLinear(hk.Module):
                 channel_index:channel_index+num_channels_in_dims_to_keep])
 
         weight_sequence.append(hk.get_parameter(
-            "w_" + param_name, init_w.constant.shape, dtype, init=init_w))  # pytype: disable=attribute-error
+            "w_" + param_name, init_w.constant.shape, dtype, init=init_w))  # pyrefly: ignore[missing-attribute]
         bias_sequence.append(hk.get_parameter(
-            "b_" + param_name, init_b.constant.shape, dtype, init=init_b))  # pytype: disable=attribute-error
+            "b_" + param_name, init_b.constant.shape, dtype, init=init_b))  # pyrefly: ignore[missing-attribute]
         channel_index += num_channels_in_dims_to_keep
 
     assert channel_index == num_output_channels
@@ -970,4 +970,4 @@ def _flatten_data_array_mapping(
       this_num_channels *= flat_array.sizes[dim]
     num_channels += this_num_channels
 
-  return num_channels, flat_arrays, dims_to_split_dict, dims_to_keep_dict  # pytype: disable=bad-return-type
+  return num_channels, flat_arrays, dims_to_split_dict, dims_to_keep_dict

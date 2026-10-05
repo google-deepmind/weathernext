@@ -138,7 +138,7 @@ class Predictor(base.Predictor):
       inputs, forcings = self._noise_generator(
           inputs,
           forcings,
-          default_dtype=reader_utils.infer_floating_dtype(inputs),  # pytype: disable=wrong-arg-types
+          default_dtype=reader_utils.infer_floating_dtype(inputs),  # pyrefly: ignore[bad-argument-type]
       )
     preds = self._noisy_function(
         inputs=inputs,
@@ -223,7 +223,6 @@ class Predictor(base.Predictor):
     # The 0.5 factor already done by only counting j < i and dividing by n^2.
     # The unbiased version uses sum_diffs/(n(n-1)) for estimating the
     # mean absolute differences instead of sum_diffs/n^2.
-    # pytype: disable=unsupported-operands
     if unbiased:
       half_mad = sum_abs_diff / (ensemble_size * (ensemble_size - 1.0))
       half_mad_diagnostics = sum_abs_diff_diagnostics / (
@@ -237,9 +236,9 @@ class Predictor(base.Predictor):
     # CRPS = MeanAbsError - 0.5 * MeanAbsDiff
     crps_loss = mae - half_mad
     crps_loss_diagnostics = mae_diagnostics - half_mad_diagnostics
-    return (crps_loss, crps_loss_diagnostics)  # pytype: disable=bad-return-type
+    return (crps_loss, crps_loss_diagnostics)  # pyrefly: ignore[bad-return]
 
-  def loss_and_predictions(
+  def loss_and_predictions(  # pyrefly: ignore[bad-override]
       self,
       inputs: xarray.Dataset,
       targets: xarray.Dataset,
@@ -255,7 +254,7 @@ class Predictor(base.Predictor):
         predictions, targets, **self._fgn_loss_function_kwargs)
     return (loss, diagnostics), predictions
 
-  def loss(
+  def loss(  # pyrefly: ignore[bad-override]
       self,
       inputs: xarray.Dataset,
       targets: xarray.Dataset,
@@ -286,7 +285,7 @@ class Predictor(base.Predictor):
       inputs, forcings = self._noise_generator(
           inputs,
           forcings,
-          default_dtype=reader_utils.infer_floating_dtype(inputs),  # pytype: disable=wrong-arg-types
+          default_dtype=reader_utils.infer_floating_dtype(inputs),  # pyrefly: ignore[bad-argument-type]
       )
       preds = self._noisy_function(
           inputs=inputs,

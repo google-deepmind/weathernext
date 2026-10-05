@@ -166,7 +166,7 @@ class PointsMeshTypedGraphGNN(update_blocks.PairedBlockUpdate):
       edge_encoder_dense_kwargs = dict(dense_kwargs)  # pyrefly: ignore[bad-assignment]
     # Important to not modify the original dense_kwargs, as it is used in other
     # places.
-    maybe_stacked_dense_kwargs = dense_kwargs.copy()  # pytype: disable=attribute-error
+    maybe_stacked_dense_kwargs = dense_kwargs.copy()
     maybe_stacked_dense_kwargs["stack"] = stacked_points_inputs
     self._typed_graph_gnn = deep_gnn.DeepGNN(
         name="deep_gnn",
@@ -244,8 +244,8 @@ class PointsMeshTypedGraphGNN(update_blocks.PairedBlockUpdate):
         logging.warning("Unused global other conditioning inputs.")
 
     if self._stacked_points_inputs:
-      assert points_inputs_main.ndim == 4  # pytype: disable=attribute-error
-      stack_size = points_inputs_main.shape[-2]  # pytype: disable=attribute-error
+      assert points_inputs_main.ndim == 4  # pyrefly: ignore[missing-attribute]
+      stack_size = points_inputs_main.shape[-2]  # pyrefly: ignore[missing-attribute]
       if self._stack_size is None:
         self._stack_size = stack_size
       else:
@@ -265,7 +265,7 @@ class PointsMeshTypedGraphGNN(update_blocks.PairedBlockUpdate):
         graph, name=f"{self.name}.graph")
 
     if global_inputs_norm_conditioning is not None:
-      assert global_inputs_norm_conditioning.ndim == 2  # pytype: disable=attribute-error
+      assert global_inputs_norm_conditioning.ndim == 2  # pyrefly: ignore[missing-attribute]
       # [batch, global_features] -> [num_points=1, batch, global_features]
       global_inputs_norm_conditioning = jnp.expand_dims(
           global_inputs_norm_conditioning, axis=0  # pyrefly: ignore[bad-argument-type]

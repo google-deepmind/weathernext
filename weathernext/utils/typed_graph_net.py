@@ -382,8 +382,8 @@ def _edge_update(
   sender_nodes = graph.nodes[edge_set_key.node_sets[0]]
   receiver_nodes = graph.nodes[edge_set_key.node_sets[1]]
   edge_set = graph.edges[edge_set_key]
-  senders = edge_set.indices.senders  # pytype: disable=attribute-error
-  receivers = edge_set.indices.receivers  # pytype: disable=attribute-error
+  senders = edge_set.indices.senders
+  receivers = edge_set.indices.receivers
 
   n_edge = edge_set.n_edge
   sum_n_edge = senders.shape[0]
@@ -492,8 +492,8 @@ def _node_update(graph, node_fn, node_set_key, aggregation_fn):  # pylint: disab
   sent_features = {}
   received_features = {}
   for edge_set_key, edge_set in graph.edges.items():
-    senders = edge_set.indices.senders  # pytype: disable=attribute-error
-    receivers = edge_set.indices.receivers  # pytype: disable=attribute-error
+    senders = edge_set.indices.senders
+    receivers = edge_set.indices.receivers
     sender_node_set_key = edge_set_key.node_sets[0]
     receiver_node_set_key = edge_set_key.node_sets[1]
     # Constructing the aggregation functions here has pros and cons, the

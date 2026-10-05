@@ -328,7 +328,7 @@ class GraphCast(predictor_base.Predictor):
     return self._grid_node_outputs_to_prediction(
         output_grid_nodes, targets_template)
 
-  def loss_and_predictions(  # pytype: disable=signature-mismatch  # jax-ndarray
+  def loss_and_predictions(  # pyrefly: ignore[bad-override]
       self,
       inputs: xarray.Dataset,
       targets: xarray.Dataset,
@@ -354,16 +354,16 @@ class GraphCast(predictor_base.Predictor):
             "mean_sea_level_pressure": 0.1,
             "total_precipitation_6hr": 0.1,
         })
-    return loss, predictions  # pytype: disable=bad-return-type  # jax-ndarray
+    return loss, predictions
 
-  def loss(  # pytype: disable=signature-mismatch  # jax-ndarray
+  def loss(  # pyrefly: ignore[bad-override]
       self,
       inputs: xarray.Dataset,
       targets: xarray.Dataset,
       forcings: xarray.Dataset,
       ) -> predictor_base.LossAndDiagnostics:
     loss, _ = self.loss_and_predictions(inputs, targets, forcings)
-    return loss  # pytype: disable=bad-return-type  # jax-ndarray
+    return loss
 
   def _maybe_init(self, sample_inputs: xarray.Dataset):
     """Inits everything that has a dependency on the input coordinates."""

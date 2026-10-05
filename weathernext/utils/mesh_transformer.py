@@ -100,11 +100,11 @@ class MeshSparseTransformer(update_blocks.SingleBlockUpdate):
         raise NotImplementedError("Global main inputs are not supported.")
 
     features = inputs_main
-    if features.ndim != 3:  # pytype: disable=attribute-error  # jax-ndarray
+    if features.ndim != 3:  # pyrefly: ignore[missing-attribute]
       raise ValueError(
           "Expected `triangular_mesh_data.data` to be rank 3, got "
           f" {features.ndim}."
-      )  # pytype: disable=attribute-error  # jax-ndarray
+      )
 
     adj_mat = _get_adjacency_matrix(
         triangular_mesh_data=triangular_mesh_data, add_self_edges=True)

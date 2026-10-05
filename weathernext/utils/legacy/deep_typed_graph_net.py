@@ -239,7 +239,7 @@ class DeepTypedGraphNet(hk.Module):
         norm_conditioning_layer = functools.partial(
             norm_conditioning_layer,
             # Broadcast to the node/edge axis.
-            norm_conditioning=global_norm_conditioning[None],  # pyrefly: ignore[bad-index, unsupported-operation]
+            norm_conditioning=global_norm_conditioning[None],  # pyrefly: ignore[unsupported-operation]
         )
         stages.append(norm_conditioning_layer)
 

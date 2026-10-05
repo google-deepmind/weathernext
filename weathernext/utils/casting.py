@@ -56,11 +56,11 @@ class Bfloat16Cast(predictor_base.Predictor):
           *_all_inputs_to_bfloat16(inputs, targets_template, forcings),
           **kwargs,)
 
-    predictions_dtype = infer_floating_dtype(predictions)  # pytype: disable=wrong-arg-types
+    predictions_dtype = infer_floating_dtype(predictions)  # pyrefly: ignore[bad-argument-type]
     if predictions_dtype != jnp.bfloat16:
       raise ValueError(f'Expected bfloat16 output, got {predictions_dtype}')
 
-    targets_dtype = infer_floating_dtype(targets_template)  # pytype: disable=wrong-arg-types
+    targets_dtype = infer_floating_dtype(targets_template)  # pyrefly: ignore[bad-argument-type]
     return tree_map_cast(
         predictions, input_dtype=jnp.bfloat16, output_dtype=targets_dtype)  # pyrefly: ignore[bad-argument-type]
 
@@ -80,7 +80,7 @@ class Bfloat16Cast(predictor_base.Predictor):
     if loss.dtype != jnp.bfloat16:
       raise ValueError(f'Expected bfloat16 loss, got {loss.dtype}')
 
-    targets_dtype = infer_floating_dtype(targets)  # pytype: disable=wrong-arg-types
+    targets_dtype = infer_floating_dtype(targets)  # pyrefly: ignore[bad-argument-type]
 
     # Note that casting back the loss to e.g. float32 should not affect data
     # types of the backwards pass, because the first thing the backwards pass
@@ -89,7 +89,7 @@ class Bfloat16Cast(predictor_base.Predictor):
     return tree_map_cast((loss, scalars),
                          input_dtype=jnp.bfloat16, output_dtype=targets_dtype)  # pyrefly: ignore[bad-argument-type]
 
-  def loss_and_predictions(  # pytype: disable=signature-mismatch  # jax-ndarray
+  def loss_and_predictions(
       self,
       inputs: xarray.Dataset,
       targets: xarray.Dataset,
@@ -98,7 +98,7 @@ class Bfloat16Cast(predictor_base.Predictor):
       ) -> Tuple[predictor_base.LossAndDiagnostics,
                  xarray.Dataset]:
     if not self._enabled:
-      return self._predictor.loss_and_predictions(inputs, targets, forcings,  # pytype: disable=bad-return-type  # jax-ndarray
+      return self._predictor.loss_and_predictions(inputs, targets, forcings,
                                                   **kwargs)
 
     with bfloat16_variable_view():
@@ -108,11 +108,11 @@ class Bfloat16Cast(predictor_base.Predictor):
     if loss.dtype != jnp.bfloat16:
       raise ValueError(f'Expected bfloat16 loss, got {loss.dtype}')
 
-    predictions_dtype = infer_floating_dtype(predictions)  # pytype: disable=wrong-arg-types
+    predictions_dtype = infer_floating_dtype(predictions)  # pyrefly: ignore[bad-argument-type]
     if predictions_dtype != jnp.bfloat16:
       raise ValueError(f'Expected bfloat16 output, got {predictions_dtype}')
 
-    targets_dtype = infer_floating_dtype(targets)  # pytype: disable=wrong-arg-types
+    targets_dtype = infer_floating_dtype(targets)  # pyrefly: ignore[bad-argument-type]
     return tree_map_cast(((loss, scalars), predictions),
                          input_dtype=jnp.bfloat16, output_dtype=targets_dtype)  # pyrefly: ignore[bad-argument-type]
 

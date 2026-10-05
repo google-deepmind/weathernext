@@ -42,7 +42,7 @@ class WithSampleDim(base.Predictor):
       forcings = forcings.map(self._add_sample_axis)
     return self._underlying(inputs, targets_template, forcings=forcings)  # pyrefly: ignore[bad-argument-type]
 
-  def loss(self,  # pytype: disable=signature-mismatch  # jax-ndarray
+  def loss(self,
            inputs: xarray.Dataset,
            targets: xarray.Dataset,
            forcings: Optional[xarray.Dataset] = None,

@@ -597,7 +597,7 @@ def get_toa_incident_solar_radiation_for_xarray(
   if "time" in data_array_like.dims:
     output = xa.DataArray(radiation, dims=("time", "lat", "lon"))
   else:
-    output = xa.DataArray(radiation[0], dims=("lat", "lon"))  # pyrefly: ignore[bad-index]
+    output = xa.DataArray(radiation[0], dims=("lat", "lon"))
 
   # Preserve as many of the original coordinates as possible, so long as the
   # dimension or the coordinate still exist in the output array.

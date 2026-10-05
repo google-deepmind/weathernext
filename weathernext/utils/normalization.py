@@ -174,7 +174,7 @@ class InputsAndResiduals(predictor_base.Predictor):
     return self._predictor.loss(
         norm_inputs, norm_target_residuals, forcings=norm_forcings, **kwargs)
 
-  def loss_and_predictions(  # pytype: disable=signature-mismatch  # jax-ndarray
+  def loss_and_predictions(
       self,
       inputs: xarray.Dataset,
       targets: xarray.Dataset,
