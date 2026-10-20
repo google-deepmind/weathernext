@@ -127,7 +127,7 @@ def _convert_types(typ: type[_T], value: Any) -> _T:
         constructor = f.type
 
       if f.name in value:
-        kwargs[f.name] = _convert_types(constructor, value[f.name])
+        kwargs[f.name] = _convert_types(constructor, value[f.name])  # pyrefly: ignore[bad-argument-type]
       else:
         raise ValueError(f"Missing value: {f.name}")
     return typ(**kwargs)  # pyrefly: ignore[bad-return]
