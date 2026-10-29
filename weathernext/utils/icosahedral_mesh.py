@@ -17,6 +17,8 @@ from collections.abc import Callable
 import itertools
 from typing import List, NamedTuple, Optional, Sequence, Tuple
 
+from weathernext.utils import data_modalities
+from weathernext.utils import model_utils
 import numpy as np
 import scipy as sp
 from scipy.spatial import transform
@@ -486,3 +488,79 @@ def get_hierarchy_of_labeled_triangular_meshes_for_sphere(
   if finest_mesh_first:
     output_meshes = list(reversed(output_meshes))
   return output_meshes[starting_refinement_level:]
+
+
+class TriangularIcosahedralMeshData(
+    data_modalities.TriangularMeshData[data_modalities.ArrayTree]
+):
+  """`TriangularMeshData` defined on an icosahedral mesh hierarchy."""
+
+  @classmethod
+  def with_splits_list(
+      cls,
+      *,
+      splits_list: Sequence[int],
+      data: data_modalities.ArrayTree = None,
+      per_axis_mask: data_modalities.PerAxisMaskType | None = None,
+      mask: data_modalities.SingleArray | None = None,
+  ) -> "TriangularIcosahedralMeshData[data_modalities.ArrayTree]":
+    """Creates a `TriangularIcosahedralMeshData` with an icosahedral mesh.
+
+    Nodes of the mesh will be ordered such that the edge structure for the
+    finest faces has a banded structure.
+
+    Args:
+      splits_list: The sequence of splits to use to build the icosahedral mesh
+        by calling `get_hierarchy_of_triangular_meshes_for_sphere`.
+      data: Any arbitrary tree of data with arrays, such that all arrays in the
+        tree have leading axes (num_points, batch), followed by any per-array
+        trailing shape. `num_points` must match the number of vertices in the
+        mesh from `get_hierarchy_of_labeled_triangular_meshes_for_sphere`.
+      per_axis_mask: List of 1D boolean arrays (or tuples) defining the mask for
+        each of the leading dimensions.
+      mask: Dense mask for the leading dimensions of the data.
+
+    Returns:
+      A `TriangularIcosahedralMeshData` with the data defined over the mesh, and
+      face sets corresponding to all possible refinement levels of the mesh.
+    """
+    # TODO(alvarosg): Consider allowing to configure the constructor.
+    labeled_meshes = get_hierarchy_of_labeled_triangular_meshes_for_sphere(
+        splits_list=splits_list,
+        finest_mesh_first=False,
+        starting_refinement_level=0,
+    )
+
+    # Compute an optimal permutation on the nodes so the finest mesh has a
+    # banded edge structure.
+    finest_mesh = labeled_meshes[-1].mesh
+    permutation, permute_func = get_permutation_to_banded(finest_mesh)
+    # Apply the permutation to the nodes, and obtain the lat/lon coordinates.
+    nodes_cartesian = finest_mesh.vertices[permutation]
+    node_latitudes, node_longitudes = model_utils.cartesian_to_lat_lon(
+        *nodes_cartesian.T
+    )
+
+    # Apply the permutation to the faces indices.
+    face_sets = [
+        (labeled_mesh.label, permute_func(labeled_mesh.mesh.faces))
+        for labeled_mesh in labeled_meshes
+    ]
+
+    return cls(
+        data=data,
+        lat=node_latitudes[:, None],  # (num_nodes, batch)
+        lon=node_longitudes[:, None],  # (num_nodes, batch)
+        face_sets=face_sets,
+        per_axis_mask=per_axis_mask,
+        mask=mask,
+    )
+
+  def get_mesh_edges(self) -> tuple[np.ndarray, np.ndarray]:
+    """Returns the (senders, receivers) of the finest triangle edges.
+
+    Each vertex connects to its 6 triangle-edge neighbours (5 at the 12 base
+    icosahedral vertices), so with self-edges the k-hop neighbourhood of an
+    interior vertex grows to `1 + 3 * k * (k + 1)` vertices.
+    """
+    return faces_to_edges(self.finest_faces)

@@ -19,8 +19,6 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, Generic, NamedTuple, Self, TypeVar
 
 import chex
-from weathernext.utils import icosahedral_mesh
-from weathernext.utils import model_utils as mesh_graph_net_feature_utils
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -811,72 +809,6 @@ class TriangularMeshData(LatLonPointsData[ArrayTree]):
   or more sets of triangular faces.
   """
 
-  @classmethod
-  def with_icosahedral_mesh(
-      cls,
-      *,
-      splits_list: Sequence[int],
-      data: OtherArrayTree = None,
-      per_axis_mask: PerAxisMaskType | None = None,
-      mask: SingleArray | None = None,
-  ) -> "TriangularMeshData[OtherArrayTree]":
-    """Creates a `TriangularMeshData` with an icosahedral mesh.
-
-    Nodes of the mesh will be ordered such that the edge structure for the
-    finest faces has a banded structure.
-
-    Args:
-      splits_list: The sequence of splits to use to build the icosahedral mesh
-        by calling `get_hierarchy_of_triangular_meshes_for_sphere`.
-      data: Any arbitrary tree of data with arrays, such that all arrays in the
-        tree have leading axes (num_points, batch), followed by any per-array
-        trailing shape. `num_points` must match the number of vertices in the
-        mesh from `get_hierarchy_of_labeled_triangular_meshes_for_sphere`.
-      per_axis_mask: List of 1D boolean arrays (or tuples) defining the mask for
-        each of the leading dimensions.
-      mask: Dense mask for the leading dimensions of the data.
-
-    Returns :
-      A `TriangularMeshData` with the data defined over the mesh, and face sets
-      corresponding to all possible refinement levels of the mesh.
-    """
-
-    # TODO(alvarosg): Consider allowing to configure the constructor.
-    labeled_meshes = icosahedral_mesh.get_hierarchy_of_labeled_triangular_meshes_for_sphere(  # pylint: disable=line-too-long
-        splits_list=splits_list,
-        finest_mesh_first=False,
-        starting_refinement_level=0,
-    )
-
-    # Compute an optimal permutation on the nodes so the finest mesh has a
-    # banded edge structure.
-    finest_mesh = labeled_meshes[-1].mesh
-    permutation, permute_func = icosahedral_mesh.get_permutation_to_banded(
-        finest_mesh
-    )
-    # Apply the permutation to the nodes, and obtain the lat/lon coordinates.
-    nodes_cartesian = finest_mesh.vertices[permutation]
-    node_latitudes, node_longitudes = (
-        mesh_graph_net_feature_utils.cartesian_to_lat_lon(
-            *_unstack(nodes_cartesian, axis=-1)
-        )
-    )
-
-    # Apply the permutation to the faces indices.
-    face_sets = [
-        (labeled_mesh.label, permute_func(labeled_mesh.mesh.faces))
-        for labeled_mesh in labeled_meshes
-    ]
-
-    return cls(
-        data=data,
-        lat=node_latitudes[:, None],  # (num_nodes, batch)
-        lon=node_longitudes[:, None],  # (num_nodes, batch)
-        face_sets=face_sets,
-        per_axis_mask=per_axis_mask,
-        mask=mask,
-    )
-
   def __init__(
       self,
       data: ArrayTree,
@@ -949,7 +881,7 @@ class TriangularMeshData(LatLonPointsData[ArrayTree]):
       other_init_kwargs["mask"] = self.mask
     if "metadata" not in other_init_kwargs:
       other_init_kwargs["metadata"] = self._metadata
-    return TriangularMeshData(
+    return type(self)(
         data=data,
         lat=lat,  # pyrefly: ignore[bad-argument-type]
         lon=lon,  # pyrefly: ignore[bad-argument-type]
@@ -964,6 +896,10 @@ class TriangularMeshData(LatLonPointsData[ArrayTree]):
   @property
   def face_sets(self) -> Sequence[tuple[str, np.ndarray]]:
     return self._face_sets
+
+  @abc.abstractmethod
+  def get_mesh_edges(self) -> tuple[np.ndarray, np.ndarray]:
+    """Returns the (senders, receivers) of the edges between mesh points."""
 
 
 class ShareLeadingAxesArrayTree(Generic[ArrayTree]):
@@ -1111,10 +1047,6 @@ def _get_broadcastable_lat_lon_coords_from_grid_xarray(
   lat = _broadcast_coord(lat_coord, "lat")
   lon = _broadcast_coord(lon_coord, "lon")
   return lat, lon
-
-
-def _unstack(array: np.ndarray, axis: int) -> tuple[np.ndarray, ...]:
-  return tuple(np.moveaxis(array, axis, 0))
 
 
 def _batch_lat_lon_to_latlon_batch(

@@ -20,6 +20,7 @@ from typing import Any
 
 from weathernext.utils import data_modalities
 from weathernext.utils import dense
+from weathernext.utils import icosahedral_mesh
 from weathernext.utils import model_utils as feature_utils
 from weathernext.utils import sharding
 from weathernext.utils import sharding_utils
@@ -39,6 +40,7 @@ Kwargs = Mapping[str, Any]
 CombinedArrays = data_modalities.CombinedArrays
 SingleOrCombinedArraysVar = update_blocks.SingleOrCombinedArraysVar
 TriangularMeshData = data_modalities.TriangularMeshData
+TriangularIcosahedralMeshData = icosahedral_mesh.TriangularIcosahedralMeshData
 LatLonPointsData = data_modalities.LatLonPointsData
 LatLonGridData = data_modalities.LatLonGridData
 GlobalData = data_modalities.GlobalData
@@ -207,7 +209,7 @@ class ForwardPass(hk.Module):
 
     # Setup mesh, encoding in it any mesh spatial features, as well
     # as any global features.
-    input_mesh_data = TriangularMeshData.with_icosahedral_mesh(
+    input_mesh_data = TriangularIcosahedralMeshData.with_splits_list(
         data=None, splits_list=[2] * self._mesh_num_splits)
     input_mesh_data = input_mesh_data.pad_data_to_multiple_of(
         padding_axis=0,
@@ -624,4 +626,3 @@ def encode_global_norm_conditioning_data(
       main=None, norm_conditioning=encoded_data))
   sharding_utils.inspect_data_sharding(global_data, name=name_format)
   return global_data
-
