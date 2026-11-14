@@ -241,6 +241,7 @@ class ForwardPass(hk.Module):
             lon=inputs["lon"],
             grid_main_data=grid_main_data,
             global_data=global_data,
+            dtype=dtype,
         ))
 
     # Grid to Mesh layer per modality.
@@ -296,6 +297,7 @@ class ForwardPass(hk.Module):
       lon: xr.DataArray,
       grid_main_data: Mapping[str, xr.DataArray],
       global_data: GlobalData[CombinedArrays],
+      dtype: np.dtype,
   ) -> tuple[
       LatLonPointsData[CombinedArrays],
       LatLonGridData[CombinedArrays],
@@ -316,6 +318,7 @@ class ForwardPass(hk.Module):
         global_norm_conditioning=global_data.data.norm_conditioning,  # pyrefly: ignore[bad-argument-type]
         lat_name="lat",
         lon_name="lon",
+        dtype=dtype,
     )
 
     # We change the format of the grid data to flatten the nodes. We could
@@ -422,6 +425,7 @@ def encode_xarrays_to_lat_lon_grid_modality(
     dense_kwargs: dense.DenseLayerKwargs,
     spatial_features_kwargs: Mapping[str, Any],
     dims_to_split: Sequence[str],
+    dtype: np.dtype,
     global_norm_conditioning: np.ndarray | None = None,
 ) -> LatLonGridData[CombinedArrays]:
   """Encodes a mapping of data arrays to a lat/lon grid modality.
@@ -437,6 +441,7 @@ def encode_xarrays_to_lat_lon_grid_modality(
     dense_kwargs: kwargs to `DataArrayDictDenseEncoder`.
     spatial_features_kwargs: kwargs to `get_spatial_features`.
     dims_to_split: See `DataArrayDictDenseEncoder`.
+    dtype: The dtype to use.
     global_norm_conditioning: The global norm conditioning to use, with shape
       [batch, features].
 
@@ -445,7 +450,6 @@ def encode_xarrays_to_lat_lon_grid_modality(
 
   """
 
-  dtype = list(data_array_mapping.values())[0].dtype
   grid_spatial_features = xr.Dataset(feature_utils.get_spatial_features(
       lat, lon, **spatial_features_kwargs
   )).astype(dtype)
