@@ -39,6 +39,11 @@ def shifted_activation(
   return x
 
 
-# Wrapper to make it compatible with fiddle serialization.
+# Wrappers to make activations compatible with fiddle serialization.
 def sigmoid(*args, **kwargs):
   return jax.nn.sigmoid(*args, **kwargs)
+
+
+def relu(x: jax.typing.ArrayLike) -> jax.Array:
+  return jax.nn.relu(x)
+
