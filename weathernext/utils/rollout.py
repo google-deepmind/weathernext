@@ -94,7 +94,21 @@ def replicate_dataset(
     devices: Sequence[jax.Device] | None = None,
     num_replicas: int | None = None
     ) -> xarray.Dataset:
-  """Used to prepare for xarray_jax.pmap."""
+  """Used to prepare for xarray_jax.pmap.
+
+  When `replicate_to_device=False`, returned variables may be read-only
+  zero-copy broadcast views sharing memory with `data`.
+
+  Args:
+    data: Dataset to replicate, or None.
+    replica_dim: Name of the leading replica dimension.
+    replicate_to_device: Whether to shard replicas across `devices`.
+    devices: Target JAX devices when `replicate_to_device=True`.
+    num_replicas: Number of replicas (inferred from `devices` if omitted).
+
+  Returns:
+    Replicated dataset (or None if `data` is None).
+  """
 
   if devices is not None and num_replicas is not None:
     if len(devices) != num_replicas:
@@ -126,12 +140,27 @@ def replicate_dataset(
             )
       return variable
     else:
-      data = num_replicas * [variable.data]
+      assert num_replicas is not None
       if replicate_to_device:
         assert devices is not None
-        data = device_put_sharded(data, devices, replica_dim)
+        data = device_put_sharded(
+            num_replicas * [variable.data], devices, replica_dim
+        )
       else:
-        data = np.stack(data, axis=0)
+        raw = xarray_jax.unwrap_data(variable)
+        if isinstance(raw, np.ndarray):
+          expanded = np.expand_dims(raw, axis=0)
+          data = (
+              expanded
+              if num_replicas == 1
+              else np.broadcast_to(expanded, (num_replicas,) + raw.shape)
+          )
+        elif isinstance(raw, jax.Array):
+          data = jnp.broadcast_to(
+              jnp.expand_dims(raw, axis=0), (num_replicas,) + raw.shape
+          )
+        else:
+          data = np.stack(num_replicas * [variable.data], axis=0)
       return xarray_jax.Variable(
           data=data, dims=(replica_dim,) + variable.dims, attrs=variable.attrs
           )
