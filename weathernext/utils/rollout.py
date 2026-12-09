@@ -545,7 +545,12 @@ def chunked_prediction_generator(
       current_targets_template = replicate_fn(current_targets_template)
     if device_put_fn is not None:
       current_forcings = device_put_fn(current_forcings)
-      current_targets_template = device_put_fn(current_targets_template)
+      # `targets_template` is only used for its shape/metadata during tracing
+      # and is pruned as an unused input by `jax.jit` and `jax.export.call`.
+      # Avoid putting it on device HBM except under `pmap`, which requires
+      # device-sharded inputs.
+      if pmap_devices is not None:
+        current_targets_template = device_put_fn(current_targets_template)
 
     # Make predictions for the chunk.
     rng, this_rng = split_rng_fn(rng)
