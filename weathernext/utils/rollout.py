@@ -496,9 +496,9 @@ def chunked_prediction_generator(
   if pmap_devices is not None:
     # Note that while we are defining a new pmapped function every time we go
     # throuh this code, `pmap` will not actually retrace/recompile unless inputs
-    # change, since `pmap` will tie the compilation to `_get_next_inputs`.
+    # change, since `pmap` will tie the compilation to `get_next_inputs`.
     get_next_inputs_fn = xarray_jax.pmap(
-        _get_next_inputs, replica_axis, devices=pmap_devices)  # pyrefly: ignore[bad-argument-type]
+        get_next_inputs, replica_axis, devices=pmap_devices)  # pyrefly: ignore[bad-argument-type]
   elif replica_axis is not None:
     # Note `replica_axis` is a static kwarg, so this will retrace/recompile if
     # `replica_axis` changes.
@@ -575,7 +575,7 @@ def chunked_prediction_generator(
     # Build the inputs for the next step, while we are stil in relative
     # coordinates to the first step.
     if chunk_index == num_chunks - 1:
-      # No need to call `_get_next_inputs` on the last iteration.
+      # No need to call `get_next_inputs` on the last iteration.
       current_inputs = None
     else:
       # Note how we are doing this with the current_inputs and
@@ -612,7 +612,7 @@ _split_rng_fn_jitted = jax.jit(_split_rng_fn)
 _split_rng_fn_vmapped_jitted = jax.jit(jax.vmap(_split_rng_fn))
 
 
-def _get_next_inputs(
+def get_next_inputs(
     prev_inputs: xarray.Dataset, next_frame: xarray.Dataset,
     ) -> xarray.Dataset:
   """Computes next inputs, from previous inputs and predictions."""
@@ -638,11 +638,11 @@ def _get_next_inputs(
       .tail(time=num_inputs))
 
 
-_get_next_inputs_jitted = jax.jit(_get_next_inputs)
+_get_next_inputs_jitted = jax.jit(get_next_inputs)
 
 
 def _get_next_inputs_fn_vmapped(*args, replica_axis: str, **kwargs):
-  return xarray_jax.vmap(_get_next_inputs, replica_axis)(*args, **kwargs)
+  return xarray_jax.vmap(get_next_inputs, replica_axis)(*args, **kwargs)
 
 
 _get_next_inputs_fn_vmapped_jitted = jax.jit(
