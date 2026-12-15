@@ -27,10 +27,39 @@ import jraph
 import numpy as np
 
 
-def is_sorted(indices: np.ndarray) -> bool:
-  """Returns True if the indices are sorted."""
-  indices = indices[indices >= 0]
-  return all([a == b for a, b in zip(indices, sorted(indices))])
+def is_sorted(indices: np.ndarray, num_shards: int | None = None) -> bool:
+  """Returns True if indices are globally sorted without padding and locally sorted with padding.
+
+  Args:
+    indices: 1D array of integer indices, where -1 denotes padding.
+    num_shards: Number of spatial shards (chunks) to check local sorting over.
+      If None, uses the active spatial shard count from the global mesh (1 if no
+      global mesh is defined).
+
+  Returns:
+    True if all indices are >= -1, non-padding indices (>= 0) are globally
+    non-decreasing, and each shard chunk is locally non-decreasing including
+    padding values.
+  """
+  indices = np.asarray(indices)
+  if num_shards is None:
+    num_shards = sharding.get_num_shards(sharding.SPATIAL_AXES)
+  if num_shards < 1:
+    raise ValueError(f'num_shards must be >= 1, got {num_shards}.')
+  if len(indices) % num_shards != 0:
+    raise ValueError(
+        f'len(indices) ({len(indices)}) must be divisible by num_shards'
+        f' ({num_shards}).'
+    )
+  if np.any(indices < -1):
+    return False
+  non_padding = indices[indices >= 0]
+  if not np.all(non_padding[:-1] <= non_padding[1:]):
+    return False
+  sharded_indices = indices.reshape(num_shards, -1)
+  if not np.all(sharded_indices[:, :-1] <= sharded_indices[:, 1:]):
+    return False
+  return True
 
 
 def global_to_shard_local_indexing(
@@ -219,7 +248,7 @@ def create_static_segment_sum(
   if indices_are_sorted and check_is_sorted:
     # Convert to numpy array to ensure this is done AOT and isn't JITed.
     indices = np.array(indices)
-    if not is_sorted(indices):
+    if not is_sorted(indices, num_shards=None if explicit_sharding else 1):
       raise ValueError('Indices are not sorted.')
 
   static_indices = indices
@@ -374,7 +403,7 @@ def create_static_gather(
   if indices_are_sorted and check_is_sorted:
     # Convert to numpy array to ensure this is done AOT and isn't JITed.
     indices = np.array(indices)
-    if not is_sorted(indices):
+    if not is_sorted(indices, num_shards=None if explicit_sharding else 1):
       raise ValueError('Indices are not sorted.')
 
   static_indices = indices

@@ -33,12 +33,11 @@ def pad_edges(
     senders: np.ndarray,
     receivers: np.ndarray,
     padded_size: int,
-    padding_mode: str = "linearly_distributed",
     # Note that we cannot use np.nan as this may be propagated to non padding
     # nodes.
     feature_padding_value: float = -1.0,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-  """Pads edges to a multiple of pad_edges_to_multiple_of."""
+  """Pads edges at the start to padded_size."""
   assert np.all(senders >= 0), "Senders should not be non-negative."
   assert np.all(receivers >= 0), "Receivers should not be non-negative."
 
@@ -54,7 +53,7 @@ def pad_edges(
 
   # Get the locations of the indices _after_ padding.
   new_locations = get_indices_padding_locations(
-      num_input_edges, padded_size, mode=padding_mode
+      num_input_edges, padded_size
   )
   # Initialise new arrays with all padding values.
   padded_receivers = np.full([padded_size], -1, dtype=np.int32)
@@ -94,48 +93,17 @@ def round_up_to_multiple_of_int(x: int | float, round_value: int = 1) -> int:
 def get_indices_padding_locations(
     len_before_padding: int,
     len_after_padding: int,
-    mode: str = "ends",
 ) -> list[int]:
-  """Pads indices to a given length.
+  """Returns locations of the original indices after padding at the start.
 
   Args:
-    len_before_padding: The length of current indices
+    len_before_padding: The length of current indices.
     len_after_padding: The length to pad to.
-    mode: The mode to pad. Two options are currently supported: 'ends' which
-      pads equally at the beginning and end, and 'linearly_distributed' which
-      equally space the padding throughout the array
 
   Returns:
     The locations of the original indices in the padded version.
   """
   indices_padding_amount = len_after_padding - len_before_padding
   assert indices_padding_amount >= 0
-  if mode == "ends":
-    # Pad the input at both the start and end of indices.
-    top_indices_padding_amount = indices_padding_amount // 2
-    bottom_indices_padding_amount = (
-        indices_padding_amount - top_indices_padding_amount
-    )
-    new_locations = list(
-        range(
-            top_indices_padding_amount,
-            len_after_padding - bottom_indices_padding_amount,
-        )
-    )
-  elif mode == "linearly_distributed":
-    # Linearly distribute the padding locations.
-    padding_locations = list(
-        np.linspace(0, len_after_padding - 1, indices_padding_amount).astype(
-            np.int32
-        )
-    )
-    assert len(padding_locations) == len(np.unique(padding_locations))
-    new_locations = sorted(
-        list(set(range(len_after_padding)) - set(padding_locations))
-    )
-  else:
-    raise ValueError("Unknown mode: %s" % mode)
-
-  assert len(set(new_locations)) == len_before_padding
-  return new_locations
+  return list(range(indices_padding_amount, len_after_padding))
 
