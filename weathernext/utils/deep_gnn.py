@@ -17,7 +17,7 @@
 from collections.abc import Callable, Mapping, Sequence
 import dataclasses
 import functools
-from typing import Any, Optional, TypedDict
+from typing import Any, Optional
 
 import chex
 from weathernext.utils import dense
@@ -34,12 +34,6 @@ import numpy as np
 GraphToGraphNetwork = Callable[[typed_jraph.TypedGraph], typed_jraph.TypedGraph]
 
 Kwargs = Mapping[str, Any]
-
-
-class GatherScatterKwargs(TypedDict, total=False):
-  """Possible kwargs for gather and scatter operations."""
-  explicit_sharding: bool | None = None  # pyrefly: ignore[bad-class-definition]
-  remove_collectives_if_local: bool | None = None  # pyrefly: ignore[bad-class-definition]
 
 
 class DeepGNN(hk.Module):
@@ -74,7 +68,7 @@ class DeepGNN(hk.Module):
       edge_update_remat_block_size: Optional[int] = None,
       remat_block_size: Optional[int] = None,
       f32_aggregation: bool = False,
-      gather_scatter_kwargs: GatherScatterKwargs | None = None,
+      gather_scatter_kwargs: Kwargs | None = None,
       aggregate_normalization: Optional[float] = None,
       pre_gather_matmul: bool = False,
       name: str = "DeepGNN",
@@ -97,7 +91,8 @@ class DeepGNN(hk.Module):
       remat_block_size: Determines number of message passing step contained in
         rematerialization block. Setting this to None or 0 switches remat off.
       f32_aggregation: Use float32 in the edge aggregation.
-      gather_scatter_kwargs: Kwargs for gather and scatter operations.
+      gather_scatter_kwargs: Deprecated; kept only for compatibility with
+        serialized configs passing an empty dict.
       aggregate_normalization: An optional constant that normalizes the output
         of aggregate_edges_for_nodes_fn. For context, this can be used to reduce
         the shock the model undergoes when switching resolution, which increase
@@ -128,19 +123,26 @@ class DeepGNN(hk.Module):
     self._aggregate_normalization = aggregate_normalization
     self._pre_gather_matmul = pre_gather_matmul
 
-    if gather_scatter_kwargs is None:
-      gather_scatter_kwargs = {}
-    scatter_kwargs = dict(gather_scatter_kwargs)
+    if gather_scatter_kwargs:
+      raise ValueError(
+          "gather_scatter_kwargs is no longer supported; expected empty dict"
+          f" or None, got {gather_scatter_kwargs!r}."
+      )
     self._gather_nodes_for_edges_constructor = (
-        _build_gather_nodes_for_edges_constructor(
-            gather_from_receivers=gather_from_receivers,
-            gather_fn_kwargs=gather_scatter_kwargs,
+        typed_graph_net.GatherNodesForEdgesConstructor(
+            senders=gather_scatter_ops.create_static_gather,
+            receivers=(
+                gather_scatter_ops.create_static_sorted_gather
+                if gather_from_receivers
+                else None
+            ),
         )
     )
 
     self._aggregate_edges_for_nodes_constructor = (
-        _build_aggregate_edges_for_node_constructor(
-            scatter_fn_kwargs=scatter_kwargs
+        typed_graph_net.AggregateEdgesForNodesConstructor(
+            senders=None,
+            receivers=gather_scatter_ops.create_static_sorted_segment_sum,
         )
     )
 
@@ -428,68 +430,3 @@ def _build_update_fns_for_edge_types(
       fn = hk.remat(fn)
     output_fns[edge_set_name] = fn
   return output_fns
-
-
-def _get_gather_scatter_constructor(fn_name, kwargs=None):
-  """Return gather or scatter constructor corresponding to function_name."""
-  fn = getattr(gather_scatter_ops, fn_name)
-  if kwargs is not None:
-    fn = functools.partial(fn, **kwargs)
-  return fn
-
-
-_VALID_KWARGS_KEYS = ("explicit_sharding", "remove_collectives_if_local")
-
-
-def _build_aggregate_edges_for_node_constructor(
-    scatter_fn_kwargs: dict[str, Any] | None = None,
-) -> typed_graph_net.AggregateEdgesForNodesConstructor:
-  """Builds an aggregate edges for nodes constructor using sorted scatter."""
-  if scatter_fn_kwargs is None:
-    scatter_fn_kwargs = {}
-  if not set(scatter_fn_kwargs.keys()).issubset(set(_VALID_KWARGS_KEYS)):
-    raise ValueError(
-        "Unknown keys in scatter_fn_kwargs:"
-        f" {set(scatter_fn_kwargs.keys()) - set(_VALID_KWARGS_KEYS)}"
-    )
-  fn_kwargs = {
-      k: v for k, v in scatter_fn_kwargs.items() if k in _VALID_KWARGS_KEYS
-  }
-  scatter_fn = _get_gather_scatter_constructor(
-      "create_static_sorted_segment_sum", fn_kwargs
-  )
-  return typed_graph_net.AggregateEdgesForNodesConstructor(
-      senders=None, receivers=scatter_fn
-  )
-
-
-def _build_gather_nodes_for_edges_constructor(
-    gather_from_receivers: bool = True,
-    gather_fn_kwargs: GatherScatterKwargs | None = None,
-) -> typed_graph_net.GatherNodesForEdgesConstructor:
-  """Builds a gather nodes for edges constructor using sorted gather."""
-  if gather_fn_kwargs is None:
-    gather_fn_kwargs = {}
-  if not set(gather_fn_kwargs.keys()).issubset(set(_VALID_KWARGS_KEYS)):
-    raise ValueError(
-        "Unknown keys in gather_fn_kwargs:"
-        f" {set(gather_fn_kwargs.keys()) - set(_VALID_KWARGS_KEYS)}"
-    )
-  sender_fn_kwargs = {
-      k: v for k, v in gather_fn_kwargs.items() if k in _VALID_KWARGS_KEYS
-  }
-  receiver_fn_kwargs = {
-      k: v for k, v in gather_fn_kwargs.items() if k in _VALID_KWARGS_KEYS
-  }
-  sender_fn = _get_gather_scatter_constructor(
-      "create_static_gather", sender_fn_kwargs
-  )
-  if gather_from_receivers:
-    receiver_fn = _get_gather_scatter_constructor(
-        "create_static_sorted_gather", receiver_fn_kwargs
-    )
-  else:
-    receiver_fn = None
-  return typed_graph_net.GatherNodesForEdgesConstructor(
-      senders=sender_fn, receivers=receiver_fn
-  )
