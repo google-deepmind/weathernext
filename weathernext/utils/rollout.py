@@ -444,7 +444,7 @@ def chunked_prediction_generator(
 
   if forcings is None:
     forcings = xarray.Dataset({}, coords={
-        n: c for n, c in targets_template.coords if "time" in c.dims})  # pyrefly: ignore[not-iterable]
+        n: c for n, c in targets_template.coords.items() if "time" in c.dims})
 
   # Create copies to avoid mutating inputs.
   inputs = inputs.copy()
