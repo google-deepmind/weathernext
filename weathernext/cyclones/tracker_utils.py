@@ -105,8 +105,7 @@ def slice_data_array_latlon_box_with_lon_wraparound(
   ]
 
   if max_lon > LON_DEG_MAX:
-    box_parts.insert(
-        -1,
+    box_parts.append(
         array.sel(**{  # pyrefly: ignore[bad-argument-type]
             lat_dim_name: slice(min_lat, max_lat),
             lon_dim_name: slice(LON_DEG_MIN, max_lon % LON_DEG_RANGE),
@@ -125,7 +124,7 @@ def slice_data_array_latlon_box_with_lon_wraparound(
   if len(box_parts) == 1:
     return box_parts[0]
   elif len(box_parts) == 2:
-    return xr.concat(box_parts, dim=constants.LON)
+    return xr.concat(box_parts, dim=lon_dim_name)
   else:
     raise ValueError(
         "Expected len(box_parts) to be 1 or 2, got"
