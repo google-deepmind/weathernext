@@ -66,17 +66,20 @@ def _flatten(tree: Any) -> dict[str, Any]:
   elif isinstance(tree, (list, tuple)):
     tree = dict(enumerate(tree))
 
-  assert isinstance(tree, dict)
+  if not isinstance(tree, dict):
+    raise TypeError(f"Expected dict, got {type(tree).__name__}")
 
   flat = {}
   for k, v in tree.items():
     k = str(k)
-    assert _SEP not in k
+    if _SEP in k:
+      raise ValueError(f"Key '{k}' contains separator '{_SEP}'")
     if dataclasses.is_dataclass(v) or isinstance(v, (dict, list, tuple)):
       for a, b in _flatten(v).items():
         flat[f"{k}{_SEP}{a}"] = b
     else:
-      assert v is not None
+      if v is None:
+        raise ValueError(f"Unexpected None value for key '{k}'")
       flat[k] = v
   return flat
 
@@ -104,7 +107,8 @@ def _convert_types(typ: type[_T], value: Any) -> _T:
     return typ(value)
 
   if typ is np.ndarray:
-    assert isinstance(value, np.ndarray)
+    if not isinstance(value, np.ndarray):
+      raise TypeError(f"Expected np.ndarray, got {type(value).__name__}")
     return value  # pyrefly: ignore[bad-return]
 
   if dataclasses.is_dataclass(typ):
@@ -135,13 +139,17 @@ def _convert_types(typ: type[_T], value: Any) -> _T:
   base_type = getattr(typ, "__origin__", None)
 
   if base_type is dict:
-    assert len(typ.__args__) == 2  # pyrefly: ignore[missing-attribute]
+    if len(typ.__args__) != 2:  # pyrefly: ignore[missing-attribute]
+      raise TypeError(
+          f"Expected dict type with 2 args, got {len(typ.__args__)}")  # pyrefly: ignore[missing-attribute]
     key_type, value_type = typ.__args__  # pyrefly: ignore[not-iterable]
     return {_convert_types(key_type, k): _convert_types(value_type, v)  # pyrefly: ignore[bad-return]
             for k, v in value.items()}
 
   if base_type is list:
-    assert len(typ.__args__) == 1  # pyrefly: ignore[missing-attribute]
+    if len(typ.__args__) != 1:  # pyrefly: ignore[missing-attribute]
+      raise TypeError(
+          f"Expected list type with 1 arg, got {len(typ.__args__)}")  # pyrefly: ignore[missing-attribute]
     value_type = typ.__args__[0]  # pyrefly: ignore[bad-index]
     return [_convert_types(value_type, v)  # pyrefly: ignore[bad-return]
             for _, v in sorted(value.items(), key=lambda x: int(x[0]))]
@@ -154,7 +162,10 @@ def _convert_types(typ: type[_T], value: Any) -> _T:
                    for _, v in sorted(value.items(), key=lambda x: int(x[0])))
     else:
       # A fixed length tuple of arbitrary types, eg: tuple[int, str, float]
-      assert len(typ.__args__) == len(value)  # pyrefly: ignore[missing-attribute]
+      if len(typ.__args__) != len(value):  # pyrefly: ignore[missing-attribute]
+        raise ValueError(
+            f"Tuple length mismatch: type has {len(typ.__args__)} args, "  # pyrefly: ignore[missing-attribute]
+            f"value has {len(value)} elements")
       return tuple(  # pyrefly: ignore[bad-return]
           _convert_types(t, v)
           for t, (_, v) in zip(
